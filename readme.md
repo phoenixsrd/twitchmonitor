@@ -1,57 +1,64 @@
-## 1. OBTER CLIENT_ID & CLIENT_SECRET
+# 🟣 Twitch Monitor
 
-Acesse https://dev.twitch.tv/console
+Script Python que monitora um canal da Twitch em intervalos regulares e reage assim que a transmissão entra ao vivo. Ao detectar a mudança de offline para online, ele envia uma notificação do sistema e abre a live no navegador ou no aplicativo da Twitch.
 
-Clique em "Register Your Application"
+## Como funciona
 
-Nome: qualquer  |  OAuth Redirect: http://localhost
+1. Obtém um token OAuth usando o fluxo `client_credentials`.
+2. Consulta o endpoint `helix/streams` da Twitch para o canal configurado.
+3. Verifica o estado a cada `CHECK_INTERVAL` segundos.
+4. Detecta apenas a transição para ao vivo, evitando abrir várias janelas durante a mesma transmissão.
+5. Renova o token aproximadamente a cada hora.
+6. Quando necessário, tenta abrir a Twitch no Windows, macOS, Linux ou Termux/Android.
 
-Categoria: Application Integration
+```text
+Twitch OAuth → Helix API → estado do canal → notificação → abertura da transmissão
+```
 
-Copie o Client ID e gere um Client Secret
+## Configuração
 
-## 2. EDITAR O SCRIPT
+Crie um aplicativo em [dev.twitch.tv/console](https://dev.twitch.tv/console), copie o Client ID e gere um Client Secret. Depois edite o início de `twitchmonitor.py`:
 
+```python
 CHANNEL_NAME = "nome_exato_do_canal"
+CLIENT_ID = "seu_client_id"
+CLIENT_SECRET = "seu_client_secret"
+CHECK_INTERVAL = 60
+```
 
-CLIENT_ID = "seu_client_id_aqui"
+O script valida esses valores antes de iniciar. Não compartilhe o Client Secret nem o publique em um repositório.
 
-CLIENT_SECRET = "seu_client_secret_aqui"
+## Executar
 
-CHECK_INTERVAL = 60  (segundos — mínimo recomendado: 30)
-
-## 3. EXECUTAR
-
-Windows
 ```bash
+# Linux e macOS
+python3 twitchmonitor.py
+
+# Windows
 python twitchmonitor.py
 ```
 
-macOS
-```bash
-python3 twitchmonitor.py
+Pressione `Ctrl+C` para encerrar.
+
+## Notificações e plataformas
+
+- **Windows:** usa notificações Toast via PowerShell e abre a URL com `os.startfile`.
+- **macOS:** usa `osascript` para notificação e o comando `open`.
+- **Linux:** usa `notify-send` e `xdg-open`.
+- **Termux:** tenta `termux-open-url` ou `am start`, com fallback para o navegador.
+
+No Linux, o ambiente precisa ter `notify-send` para alertas visuais; a abertura da URL pode depender de `xdg-open`.
+
+## Estrutura
+
+```text
+twitchmonitor.py # Configuração, autenticação, polling, notificações e abertura da live
+readme.md        # Documentação
+license          # Licença
 ```
 
-Linux
-```bash
-python3 twitchmonitor.py
-```
+O projeto usa apenas a biblioteca padrão do Python (`urllib`, `json`, `subprocess`, `platform` e outras), portanto não precisa de `requirements.txt`.
 
-## 4. INICIAR COM O SISTEMA (opcional)
+## Execução contínua
 
-Windows: Adicione ao Agendador de Tarefas
-
-macOS: Crie um LaunchAgent em ~/Library/LaunchAgents/
-
-Linux: Adicione ao crontab: @reboot python3 /caminho/twitchmonitor.py
-
-## 5. DISPOSITIVOS MÓVEIS
-
-Scripts Python não rodam nativamente em mobile.
-
-Alternativas recomendadas:
-
-Android: use o app "Streamlink Twitch GUI" ou "Twitch" com notificações ativas
-
-iOS: ative notificações do app oficial da Twitch
-Ambos: configure alertas no site twitch.tv > canal > "Notificar-me"
+Para iniciar com o sistema, use o Agendador de Tarefas no Windows, um LaunchAgent no macOS ou um serviço/cron no Linux. Em instalações móveis, o Termux precisa possuir os comandos auxiliares disponíveis.
